@@ -2415,7 +2415,7 @@ $("cl").addEventListener("change",async e=>{
 $("cl").addEventListener("click",e=>{
   if(e.target.closest("[data-golink]")){const i=$("e_photoLink");i.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i.focus(),300);return}
   const u=e.target.closest("[data-upk]");
-  if(u){const k=UPK[u.dataset.upk];$("upKind").value=k;$("upSigner").hidden=k!=="cs";if(k==="cs")$("upSigner").value={cs_den:"den",cs_both:"both",cs_den_both:"den_both"}[u.dataset.upk]||"ti";$("upFile").click();return}
+  if(u){const k=UPK[u.dataset.upk];$("upKind").value=k;$("upSigner").hidden=k!=="cs";if(k==="cs"){$("upSigner").value={cs_den:"den",cs_both:"both",cs_den_both:"den_both"}[u.dataset.upk]||"ti";$("upSigner").dataset.auto="1"}$("upFile").click();return}
   const p=e.target.closest("[data-pack]");if(p){buildPack(p);return}
   if(e.target.closest(".tile.more,[data-showpics]")){e.preventDefault();$("fileList").scrollIntoView({behavior:"smooth",block:"start"});return}
   const b=e.target.closest("button");if(!b)return;
@@ -3085,6 +3085,7 @@ async function uploadFiles(list){
   if(!assets)return;
   const repl=replAid&&(editing.files||[]).find(f=>f.aid===replAid); replAid=null;
   const fixOf=fixAid&&(editing.files||[]).find(f=>f.aid===fixAid); fixAid=null;
+  const presetSig=$("upSigner").dataset.auto==="1";$("upSigner").dataset.auto="";
   const kindSel=repl?repl.kind:fixOf?fixOf.kind:$("upKind").value, signSel=repl?(repl.signer||""):fixOf?(fixOf.signer||""):$("upSigner").value, added=[], expList=[], calcList=[];
   for(const file of list){
     $("upNote").textContent=`Загружаю «${file.name}»…`;
@@ -3095,7 +3096,9 @@ async function uploadFiles(list){
       else{const b64=await toB64(file);r=await assets.upload(new Blob([b64],{type:"text/plain"}),{type:"text/plain"});enc="b64"}
       const kind=kindSel||guessKind(file.name)||"other";
       const rec={aid:r.id,name:up.name,kind,size:r.sizeBytes||up.size,mime:up.type||"",enc,at:new Date().toISOString(),by:window.TC_USER||""};
-      if(kindOf(kind)==="cs"){rec.signer=signSel||guessSigner(file.name)||sigByName[file.name]||"";if(!rec.signer)rec.signer=await signerFromText(file)}
+      if(kindOf(kind)==="cs"){const preset=!repl&&!fixOf&&presetSig;
+        if(preset){rec.signer=guessSigner(file.name)||sigByName[file.name]||await signerFromText(file)||signSel}
+        else{rec.signer=signSel||guessSigner(file.name)||sigByName[file.name]||"";if(!rec.signer)rec.signer=await signerFromText(file)}}
       if(fixOf){rec.fix=true;rec.fixOf=fixOf.aid}
       added.push(rec);
       if((rec.kind==="other"||rec.kind==="pay")&&(!kindSel||kindSel==="pay")&&/\.pdf$/i.test(file.name)){const pm=await readPayOrder(file);if(pm){rec.kind="pay";rec.pm=pm;rec.orig=rec.name;rec.name=payName(editing,pm,rec.name)}}
@@ -3159,6 +3162,7 @@ async function deleteFile(aid,oid){
 $("upFile").addEventListener("click",()=>{if(!replArm){replAid=null;fixAid=null}replArm=false});
 $("upFile").addEventListener("change",()=>uploadFiles([...$("upFile").files]));
 $("upKind").addEventListener("change",()=>{$("upSigner").hidden=$("upKind").value!=="cs"});
+$("upSigner").addEventListener("change",()=>{$("upSigner").dataset.auto=""});$("upKind").addEventListener("change",()=>{$("upSigner").dataset.auto=""});
 $("fileList").addEventListener("change",async e=>{const sel=e.target.closest("[data-fsign]");if(!sel||!editing||!editing.id)return;
   const files=(editing.files||[]).map(f=>f.aid===sel.dataset.fsign?{...f,signer:sel.value}:f);
   try{await db.collection("orders").doc(editing.id).update({files,updatedAt:new Date().toISOString()});editing.files=files;renderFiles();refreshDerived()}
