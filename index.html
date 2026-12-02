@@ -1149,8 +1149,8 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
 const GEN_URL="https://claude.ai/code/artifact/e4664ad1-98f8-49cd-9049-7375eb8665d0";
 const PHASES=[
   {id:"order", t:"Заказ",       steps:["got","check"]},
-  {id:"docs",  t:"Документы",   steps:["kp","cs","cs2","ipl"]},
-  {id:"pay",   t:"Оплата",      steps:["paid","bank"]},
+  {id:"docs",  t:"Документы",   steps:["kp","bank","ipl"]},
+  {id:"pay",   t:"Оплата",      steps:["paid","cs","cs2"]},
   {id:"suppay",t:"Поставщики",  steps:["suppay"]},
   {id:"load",  t:"Загрузка",    steps:["exp","photo","expd"]},
   {id:"port",  t:"Порт",        steps:["port","bldraft","bl","freight"]},
@@ -1170,7 +1170,7 @@ const PHASES_IMP=[
 ];
 const isImp=o=>!!o&&o.type==="imp";
 // some buyers do not need Ти В.'s signature: their contract step is one plain «Контракт и спецификация»
-const PHASES_NOTI=PHASES.map(p=>p.id==="docs"?{...p,steps:["kp","cs_n","ipl"]}:p);
+const PHASES_NOTI=PHASES.map(p=>p.id==="pay"?{...p,steps:["paid","cs_n"]}:p);
 const tiNeeded=o=>{try{const b=(buyers||[]).find(x=>x.name===(o&&o.buyer));return !(b&&b.noTi)}catch(e){return true}};
 const basePhases=o=>isImp(o)?PHASES_IMP:tiNeeded(o)?PHASES:PHASES_NOTI;
 // an order with its own set-up («Настроить ход») keeps its stages and steps in o.flow; its own steps are in o.flow.cs
@@ -1184,19 +1184,19 @@ const STEP={
   got:    {n:"1",   t:"Заказ получен", mode:"auto"},
   check:  {n:"2",   t:"Цены и наличие у поставщика проверены", mode:"manual", next:"Проверить цены и наличие у поставщика"},
   kp:     {n:"3",   t:"Коммерческое предложение", mode:"doc", doc:"kp", next:"Загрузить коммерческое предложение"},
-  cs:     {n:"3",   t:"Контракт и спецификация (подпись Ти В.)", mode:"doc", doc:"cs_ti", next:"Загрузить контракт и спецификацию (Ти В.)"},
-  cs2:    {n:"3-2", t:"Контракт и спецификация, подписанные обеими сторонами", mode:"doc", doc:"cs_both", next:"Получить от покупателя подписанный контракт и спецификацию"},
+  cs:     {n:"6-1", t:"Контракт и спецификация (подпись Ти В.)", mode:"doc", doc:"cs_ti", next:"Загрузить контракт и спецификацию (Ти В.)"},
+  cs2:    {n:"6-2", t:"Контракт и спецификация, подписанные обеими сторонами", mode:"doc", doc:"cs_both", next:"Получить от покупателя подписанный контракт и спецификацию"},
   ipl:    {n:"3",   t:"Инвойс и упаковочный лист", mode:"doc", doc:"ipl", next:"Загрузить инвойс и упаковочный лист"},
   vessel: {n:"5",   t:"Расписание судна утверждено", mode:"manual", req:o=>!!o.etd, reqMsg:"Сначала заполните ETD (ETA можно позже) в блоке «График и загрузка»", next:"Утвердить расписание судна"},
   supconf:{n:"5",   t:"Сроки поставки от поставщиков подтверждены", mode:"auto", hint:"Отметится само, когда у всех поставщиков срок «Подтверждён»", next:"Подтвердить сроки поставщиков"},
   paid:   {n:"6",   t:"Оплата от покупателя получена", mode:"auto", hint:"Отметится само при статусе оплаты «Оплачен»", next:"Ждём оплату от покупателя"},
-  bank:   {n:"6-2", t:"Контракт с подписью Ден Е. готов", mode:"manual", req:o=>hasDoc(o,"cs_den"), reqMsg:"Сначала сделайте вариант Ден Е.: кнопка у файла контракта Ти В. в блоке «Документы»", next:"Подготовить контракт с подписью Ден Е."},
+  bank:   {n:"3", t:"Контракт и спецификация (подпись Ден Е.)", mode:"manual", req:o=>hasDoc(o,"cs_den"), reqMsg:"Загрузите контракт с подписью Ден Е. (или сделайте его кнопкой у файла контракта Ти В.)", next:"Загрузить контракт и спецификацию с подписью Ден Е."},
   place:  {n:"7",   t:"Место и время загрузки уточнены", mode:"auto", hint:"Отметится само, когда заполнены дата и место загрузки", next:"Уточнить место и время загрузки"},
   exp:    {n:"7-2", t:"Экспортная декларация получена", mode:"doc", doc:"exp", next:"Получить экспортную декларацию"},
   photo:  {n:"9",   t:"Фотоотчёт о загрузке", mode:"doc", doc:"photo", next:"Получить фотоотчёт и вставить ссылку на Google Диск"},
   expd:   {n:"9-2", t:"Exp. dates — сроки годности товара", mode:"doc", doc:"expd", next:"Получить Exp. dates (сроки годности) от поставщиков"},
   payreq: {n:"8.1", t:"Запрос на оплату поставщикам", mode:"doc", doc:"payreq", next:"Подготовить запрос на оплату поставщикам"},
-  cs_n:   {n:"3",   t:"Контракт и спецификация", mode:"doc", doc:"cs_main", next:"Загрузить контракт и спецификацию"},
+  cs_n:   {n:"6-1", t:"Контракт и спецификация", mode:"doc", doc:"cs_main", next:"Загрузить контракт и спецификацию"},
   i_cs:   {n:"2",   t:"Контракт и спецификация", mode:"doc", doc:"cs_any", next:"Загрузить контракт и спецификацию"},
   lbl:    {n:"3",   t:"Этикетки", mode:"doc", doc:"lbl", next:"Загрузить этикетки"},
   lblph:  {n:"3",   t:"Фото этикеток", mode:"doc", doc:"lblph", next:"Загрузить фото этикеток"},
@@ -1217,7 +1217,7 @@ const STEP={
   closed: {n:"13",  t:"Сделка успешно завершена", mode:"manual", next:"Завершить сделку — финиш близко"}
 };
 // documents each phase must have once the order has reached it
-const REQ={docs:["kp","cs_ti","cs_both","ipl"],pay:["cs_den"],load:["exp","photo","expd"],port:["bl","freight"]};
+const REQ={docs:["kp","cs_den","ipl"],pay:["cs_ti","cs_both"],load:["exp","photo","expd"],port:["bl","freight"]};
 globalThis.__REQ_EXP=REQ;
 const REQ_IMP={docs:["cs_any","ipl"],labels:["lbl","lblph"],test:["test"],load:["photo"],customs:["advreq","impdecl"],cbill:["brokinv"]};
 const REQL={advreq:"запрос на предоплату растаможки (전도금)",cs_main:"контракт и спец.",impdecl:"импортная декларация",brokinv:"счёт за растаможку",cs_any:"контракт и спец.",lbl:"этикетки",lblph:"фото этикеток",test:"протокол испытаний",kp:"КП",cs_ti:"контракт и спец. (Ти В.)",cs_both:"контракт и спец. (подписан обеими)",ipl:"инвойс и упаковочный",cs_den:"контракт и спец. (Ден Е.)",exp:"экспортная декларация",photo:"фотоотчёт",expd:"Exp. dates",bl:"коносамент",freight:"счёт за отгрузку"};
@@ -1366,14 +1366,14 @@ const etaDone=o=>isImp(o)?stepDone(o,"arrive"):(!!o.eta&&days(o.eta)<0)||stepDon
 // a step marked «не нужно» in this order counts as closed and its paper is not asked for
 const skipped=(o,id)=>!!(o&&o.skip&&o.skip[id]);
 const skipDoc=(o,r)=>!!(o&&o.skip)&&Object.keys(o.skip).some(id=>o.skip[id]&&STEP[id]&&STEP[id].doc===r);
-function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
+function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bank"&&hasDoc(o,"cs_den"))return true;if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
 function stepDate(o,id){if(skipped(o,id))return "";const s=STEP[id];if(id==="got")return o.date||String(o.createdAt||"").slice(0,10);if(id==="photo"&&linkOK(o.photoLink)&&o.photoAt)return o.photoAt;if(s.mode==="doc")return docDate(o,s.doc);return (o.steps&&o.steps[id])||""}
 function nextText(o,id){
   const s=STEP[id], L=sups(o).filter(x=>x.name||x.date);
   if(id==="supconf")return L.length?`${s.next} (${L.filter(x=>x.st==="confirmed"&&x.date).length} из ${L.length})`:"Указать поставщиков и подтвердить их сроки";
   if(id==="vessel"&&!o.etd)return "Утвердить судно: заполнить ETD";
   if(id==="paid")return s.next+(o.payDue?` (до ${fds(o.payDue)})`:"");
-  if(id==="bank")return hasDoc(o,"cs_den")?"Отметить: контракт с подписью Ден Е. готов":"Сделать вариант контракта с подписью Ден Е.";
+  if(id==="bank")return "Загрузить контракт и спецификацию с подписью Ден Е.";
   if(id==="suppay")return L.length?"Оплатить поставщикам: "+L.filter(x=>!x.paid).map(x=>x.name||"поставщик").join(", "):"Указать поставщиков";
   if(id==="exp"&&!hasDoc(o,"ipl"))return "Загрузить инвойс и упаковочный — без них не получить экспортную декларацию";
   return s.next;
@@ -1381,7 +1381,7 @@ function nextText(o,id){
 function analyze(o){const a=analyze0(o);if(o.arch){a.alerts=[];a.missing=[];a.overdue=false;a.arch=true;a.next="Архив — только документы"}return a}
 function analyze0(o){
   const PHASES=phasesOf(o), PIDX=pidxOf(o), REQ=isImp(o)?REQ_IMP:{...globalThis.__REQ_EXP}, imp=isImp(o);
-  if(!imp&&!tiNeeded(o))REQ.docs=["kp","cs_main","ipl"];
+  if(!imp&&!tiNeeded(o))REQ.pay=["cs_main"];
   const iss=k=>{if(ph[PIDX[k]])ph[PIDX[k]].issue=true};
   const ph=PHASES.map(p=>{const sd=p.steps.map(id=>{const done=stepDone(o,id);return {id,done,date:done?stepDate(o,id):""}});const d=sd.filter(z=>z.done).length;const ds=sd.map(z=>z.date).filter(Boolean).sort();
     const plan={sched:supMax(sups(o).filter(x=>x.name||x.date)),pay:o.payDue,load:o.loadAt,port:o.etd,closed:o.eta}[p.id]||"";
@@ -1395,8 +1395,8 @@ function analyze0(o){
   let overdue=false;
   // a document is demanded only once it is due, so the board does not nag about a photo report before loading
   const due={
-    kp:()=>cur>=PIDX.docs||ph[PIDX.docs].any, cs_main:()=>cur>=PIDX.docs||ph[PIDX.docs].any, cs_ti:()=>cur>=PIDX.docs||ph[PIDX.docs].any, cs_both:()=>cur>=PIDX.docs||ph[PIDX.docs].any, ipl:()=>cur>=PIDX.docs||ph[PIDX.docs].any,
-    cs_den:()=>o.pay==="paid"||o.pay==="partial",
+    kp:()=>cur>=PIDX.docs||ph[PIDX.docs].any, cs_den:()=>cur>=PIDX.docs||ph[PIDX.docs].any,
+    cs_main:()=>cur>=PIDX.pay||o.pay==="paid"||o.pay==="partial", cs_ti:()=>cur>=PIDX.pay||o.pay==="paid"||o.pay==="partial", cs_both:()=>cur>=PIDX.pay||o.pay==="paid"||o.pay==="partial", ipl:()=>cur>=PIDX.docs||ph[PIDX.docs].any,
     exp:()=>cur>=PIDX.load||(!!o.loadAt&&days(o.loadAt)<=3),
     photo:()=>(!!o.loadAt&&days(o.loadAt)<0)||stepDone(o,"port"),
     expd:()=>(!!o.loadAt&&days(o.loadAt)<0)||stepDone(o,"port"),
@@ -1417,7 +1417,7 @@ function analyze0(o){
     const sent=!paid&&(o.files||[]).filter(f=>f.pm).map(f=>f.pm.date||f.pm.done).filter(Boolean).sort().pop();
     if(!imp&&o.payDue&&!paid&&!sent){const d=days(o.payDue);if(d<0){overdue=true;iss("pay");alerts.push({c:"bad",t:`Оплата от покупателя просрочена (срок ${fds(o.payDue)})`})}else if(d<=3)soon.push(`оплата до ${fds(o.payDue)}`)}
     if(sent)alerts.push({c:"info",t:`Покупатель отправил платёж ${sent} — ждём поступления денег`});
-    if(!imp&&paid&&!stepDone(o,"bank")){iss("pay");alerts.push({c:"bad",t:"Стоит статус «Оплачен» — подготовьте контракт с подписью Ден Е."})}
+    if(!imp&&paid&&tiNeeded(o)&&PHASES.some(p=>p.steps.includes("cs"))&&!stepDone(o,"cs")){iss("pay");alerts.push({c:"bad",t:"Стоит статус «Оплачен» — нужен контракт с подписью Ти В."})}
     if(!imp){const noTax=L.filter(x=>x.name&&(x.paid||Number(x.paidAmt)>0)&&!taxHave(o,x,L)).map(x=>x.name);if(noTax.length)alerts.push({c:"warn",t:`Нет 세금계산서: ${noTax.join(", ")}`})}
     if(!loaded&&!imp)L.forEach(x=>{if(!x.date)return;const d=days(x.date);
       if(d<0&&x.st!=="confirmed"){overdue=true;iss("sched");alerts.push({c:"bad",t:`Срок поставщика ${x.name||""} прошёл (${fds(x.date)}) и не подтверждён`})}
@@ -1472,7 +1472,7 @@ function stageCap(a){const PHASES=phasesOf(a.o);
   return a.closed?`<b class="win">🎉 Сделка успешно завершена</b>`:`Стадия <b>${cur+1} из ${n}: ${PHASES[cur].t}</b> · сделано ${x.done} из ${x.total}${issue?` · <span class="bad">есть проблемы</span>`:""}`;
 }
 // display order only (the process order stays): in «Документы» the invoice comes second, so «Контракт (Ти)» sits level with «Контракт (Ден Е.)» in «Оплата»
-const DISP={docs:["kp","ipl","cs","cs2"]};
+const DISP={docs:["kp","ipl","bank","cs_n"],pay:["paid","cs","cs2","cs_n"]};
 const dispOrder=(ph,sd)=>DISP[ph]?sd.slice().sort((x,y)=>DISP[ph].indexOf(x.id)-DISP[ph].indexOf(y.id)):sd;
 // when and by whom a file was added (the uploader is recorded from 30.10.2026; older files show only the date)
 const fWhen=f=>{if(!f.at)return f.by?esc(f.by):"";const d=new Date(f.at);const p=n=>String(n).padStart(2,"0");
@@ -1700,13 +1700,14 @@ function lStepRow(o,id,ph){const s=STEP[id];
   if(skipped(o,id))return `<li class="skip"><i>–</i><span class="lsn">${esc(stepName(id))}<small>не нужно в этом заказе</small></span><span class="lsa">${canWrite?`<button type="button" class="lun" data-lskip="${id}" data-on="0" title="Вернуть шаг">вернуть</button>`:""}</span></li>`;
   const done=stepDone(o,id), d=done?stepDate(o,id):"";
   let act="";
-  const files=s.mode==="doc"?(s.doc==="photo"&&linkOK(o.photoLink)?[]:reqFiles(o,s.doc)):[];
+  const files=s.mode==="doc"?(s.doc==="photo"&&linkOK(o.photoLink)?[]:reqFiles(o,s.doc)):id==="bank"?reqFiles(o,"cs_den"):[];
   if(done){
     if(s.doc==="photo"&&linkOK(o.photoLink))act=`<a class="lfl" href="${esc(o.photoLink)}" target="_blank" rel="noopener">папка ↗</a>`;
     else if(files.length)act=`<button type="button" class="lfl"${fOpen(o,files)}>${esc(byNew(files)[0].name||"файл")}${files.length>1?` +${files.length-1}`:""}</button>`+(byNew(files)[0].advAmt?`<b class="lamt">${fm(byNew(files)[0].advAmt,"₩")}</b>`:"");
-    if(s.mode==="manual"&&canWrite&&id!=="got")act+=`<button type="button" class="lun" data-lstep="${id}" data-on="0" title="Снять отметку">✕</button>`;
+    if(s.mode==="manual"&&canWrite&&id!=="got"&&!(id==="bank"&&files.length))act+=`<button type="button" class="lun" data-lstep="${id}" data-on="0" title="Снять отметку">✕</button>`;
   }else if(canWrite){
     if(s.mode==="doc")act=s.doc==="photo"?`<button type="button" class="btn sm" data-ledit="${ph}">Вставить ссылку</button>`:`<button type="button" class="btn sm" data-lup="${UPK[s.doc]||(KIND[s.doc]?s.doc:"")}" data-lph="${ph}">+ Загрузить</button>`;
+    else if(id==="bank")act=`<button type="button" class="btn sm" data-lup="cs" data-lsig="den" data-lph="${ph}">+ Загрузить</button>`;
     else if(s.mode==="manual")act=s.req&&!s.req(o)?`<button type="button" class="btn sm" data-ledit="${ph}" title="${esc(s.reqMsg||"")}">Заполнить</button>`:`<button type="button" class="btn sm" data-lstep="${id}" data-on="1">Отметить</button>`;
     else act=`<span class="note" title="${esc(s.hint||"")}">отметится само</span>`;
     if(!["got","closed"].includes(id))act+=`<button type="button" class="lun" data-lskip="${id}" data-on="1" title="В этом заказе этот шаг не нужен">не нужно</button>`;
@@ -1779,7 +1780,7 @@ $("listView").addEventListener("click",async e=>{
   const o=orders.find(x=>x.id===lSel);
   if(t.closest("[data-lflow]")&&o){flowOpen(o);return}
   const ed=t.closest("[data-ledit]");if(ed&&o){openEditor(o,ed.dataset.ledit||null);return}
-  const up=t.closest("[data-lup]");if(up&&o){openEditor(o,up.dataset.lph||null);const k=up.dataset.lup;if($("upKind")){$("upKind").value=k;$("upSigner").hidden=k!=="cs"}$("upFile").click();return}
+  const up=t.closest("[data-lup]");if(up&&o){openEditor(o,up.dataset.lph||null);const k=up.dataset.lup;if($("upKind")){$("upKind").value=k;$("upSigner").hidden=k!=="cs";$("upSigner").value=up.dataset.lsig||"";$("upSigner").dataset.auto=""}$("upFile").click();return}
   const sk=t.closest("[data-lskip]");if(sk&&o&&db&&canWrite){const id=sk.dataset.lskip, skip={...(o.skip||{})};if(sk.dataset.on==="1")skip[id]=true;else delete skip[id];
     sk.disabled=true;try{await db.collection("orders").doc(o.id).update({skip,updatedAt:new Date().toISOString()})}catch(err){sk.disabled=false;showStatus("Не получилось сохранить ("+(err&&err.code||"ошибка")+").",true)}return}
   const tk=t.closest("input[data-taxok]");if(tk&&o){taxOkSet(o,tk.dataset.taxok,tk.checked);return}
@@ -1801,9 +1802,9 @@ $("vList").onclick=()=>{view="list";save("view",view);render()};
 // everything that can go into an order, stage by stage; the board's usual set is a part of it
 const LIB_EXP=[
   {id:"order", t:"Заказ",      steps:["got","check"]},
-  {id:"docs",  t:"Документы",  steps:["kp","cs","cs2","cs_n","ipl"]},
+  {id:"docs",  t:"Документы",  steps:["kp","bank","ipl"]},
   {id:"sched", t:"График",     steps:["vessel","supconf"]},
-  {id:"pay",   t:"Оплата",     steps:["paid","bank"]},
+  {id:"pay",   t:"Оплата",     steps:["paid","cs","cs2","cs_n"]},
   {id:"suppay",t:"Поставщики", steps:["suppay","payreq"]},
   {id:"load",  t:"Загрузка",   steps:["place","exp","photo","expd"]},
   {id:"port",  t:"Порт",       steps:["port","bldraft","bl","freight","broker"]},
@@ -2333,9 +2334,10 @@ function clRow(d,id){
     if(blocked)hint=`<small class="bad">${esc(s.reqMsg)}</small>`;
     if(id==="broker")act=`<button class="btn" type="button" data-pack>Собрать пакет</button>`;
     // after the bank deal the Den version signed by both sides is stored for the archive
+    if(id==="bank"&&!done&&canWrite&&assets)act=`<button class="btn" type="button" data-upk="cs_den">Загрузить</button>`;
     if(id==="bank"){const sb=(d.files||[]).filter(f=>kindOf(f.kind)==="cs"&&f.signer==="den_both");
       hint+=sb.length?`<small class="ok-t">✓ Подписанный обеими сторонами: ${sb.map(f=>esc(f.name)).join(", ")}</small>`:`<small>Подписанную обеими сторонами версию Ден Е. можно загрузить для хранения</small>`;
-      if(canWrite&&assets&&editing.id)act=`<button class="btn" type="button" data-upk="cs_den_both">${sb.length?"+ Ещё файл":"Загрузить подписанный"}</button>`}
+      if(canWrite&&assets&&editing.id&&done)act=`<button class="btn" type="button" data-upk="cs_den_both">${sb.length?"+ Ещё файл":"Загрузить подписанный"}</button>`}
   }else{
     ctrl=`<span class="ico" aria-hidden="true">${done?"✓":""}</span>`;
     // «Поставщикам оплачено» follows the suppliers' «оплачен» ticks: one button ticks them all
