@@ -3114,7 +3114,7 @@ async function uploadFiles(list){
       if(rec.kind==="taxinv"||((rec.kind==="other"||rec.kind==="")&&!kindSel&&/\.(pdf|xlsx|xls|html?|xml)$/i.test(file.name))){const tx=await taxSupplier(file,sups(editing));if(tx.isTax&&rec.kind!=="taxinv"&&!kindSel)rec.kind="taxinv";if(rec.kind==="taxinv"&&tx.sup)rec.sup=tx.sup;if(rec.kind==="taxinv"){const tp=taxParse(tx.text);if(tp.issuer)rec.issuer=tp.issuer;if(tp.amt)rec.taxAmt=tp.amt}}
       if(kindOf(rec.kind)==="exp")expList.push(file);
       if(kindOf(rec.kind)==="ipl"&&/\.xlsx?$/i.test(file.name))Object.assign(rec,invEquiv(new Uint8Array(await file.arrayBuffer())));
-      if(/\.xlsx$/i.test(file.name)&&!repl&&!fixOf){const bytes=new Uint8Array(await file.arrayBuffer());if(await isCalcBook(bytes)){rec.kind="calc";calcList.push({rec,bytes})}}
+      if(/\.xlsx$/i.test(file.name)&&!fixOf&&(!repl||kindOf(repl.kind)==="calc")){const bytes=new Uint8Array(await file.arrayBuffer());if(await isCalcBook(bytes)){rec.kind="calc";calcList.push({rec,bytes,oldSrc:repl?repl.aid:null})}}
     }catch(e){
       const m=e&&e.code==="too_large"?"слишком большой файл (до 20 МБ; Word и Excel — до 15 МБ)":e&&e.code==="quota_exceeded"?"хранилище заполнено":(e&&e.code)||"ошибка";
       $("upNote").textContent=`«${file.name}» не загружен: ${m}.`;
@@ -3548,10 +3548,13 @@ async function autoSplitCalc(srcs){ // srcs: [{rec, bytes}]
   let files = [...(editing.files || [])], made = [], gone = []; const skipped = [];
   // a document already uploaded as its own file wins: the calculation does not add a second copy of it
   const ownKinds = new Set(files.filter(f => f.from !== "calc").map(f => kindOf(f.kind)));
-  for(const { rec, bytes } of srcs){
+  for(const { rec, bytes, oldSrc } of srcs){
     let parts;
     try{ note("Разбираю калькуляцию на документы…"); parts = await splitCalcBook(bytes); }
     catch(e){ note("Не получилось разобрать калькуляцию (" + (e && e.message || "ошибка") + ")."); continue; }
+    // documents made from the previous version of this calculation are replaced, even if a tab was renamed
+    if(parts.length){ const stale = files.filter(f => f.from === "calc" && f.src && (f.src === oldSrc || f.src === rec.aid || !files.some(x => x.aid === f.src && kindOf(x.kind) === "calc")) && !parts.some(p => p.sheet === f.sheet && ownKinds.has(p.kind)));
+      gone.push(...stale.map(f => f.aid)); files = files.filter(f => !stale.includes(f)); }
     const base = String(editing.num || rec.name.replace(/\.[^.]+$/, "")).trim();
     for(const part of parts){
       if(ownKinds.has(part.kind)){ skipped.push(part); continue; }
