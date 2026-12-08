@@ -2023,7 +2023,7 @@ function ctRow(c){const os=ctOrders(c), act=os.filter(o=>!o.arch&&!an(o).closed)
   const lines=f=>P.length?P.map(f).join(""):"<div>—</div>";
   const more=c.addr||c.reg||c.bank||c.notes||c.site, open=ctOpen.has(c.id);
   return `<tr class="ctr ${open?"open":""}" data-ctid="${esc(c.id)}">
-    <td class="ctn">${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}<b>${esc(c.name)}</b><span class="ctt t-${esc(c.type||"other")}">${esc(CT_T[c.type]||"Прочее")}</span></td>
+    <td class="ctn">${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}<b title="${esc(CT_T[c.type]||"Прочее")}">${esc(c.name)}</b></td>
     <td>${lines(p=>`<div>${esc(p.name||"—")}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}</div>`)}</td>
     <td class="ctm">${lines(p=>`<div>${p.phone?tel(p.phone):"—"}</div>`)}${c.phone?`<div class="note">${String(c.phone).split(/[,;]\s*/).map(v=>/@/.test(v)?mail(v):tel(v)).join(", ")}</div>`:""}</td>
     <td>${lines(p=>`<div>${p.email?mail(p.email):"—"}</div>`)}</td>
