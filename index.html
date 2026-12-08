@@ -2032,7 +2032,8 @@ function ctRow(c){const P=(c.people||[]).filter(p=>p.name||p.phone||p.office||p.
     <td class="ctm">${c.fax?esc(c.fax):""}</td>
     <td class="cta">${canWrite?`<button type="button" class="btn ghost sm" data-ctedit="${esc(c.id)}">Изменить</button>`:""}</td></tr>`
     +(open?`<tr class="ctd"><td></td><td colspan="7">${c.site?`<div class="ctkv"><span>Сайт</span><a href="${esc(/^https?:/.test(c.site)?c.site:"https://"+c.site)}" target="_blank" rel="noopener">${esc(c.site)}</a></div>`:""}${c.addr?`<div class="ctkv"><span>Адрес</span>${esc(c.addr)}</div>`:""}${c.reg?`<div class="ctkv"><span>Рег. №</span>${esc(c.reg)}</div>`:""}${c.bank?`<div class="ctkv"><span>Банк</span><span class="ctpre">${esc(c.bank)}</span></div>`:""}${c.notes?`<div class="ctkv"><span>Заметки</span><span class="ctpre">${esc(c.notes)}</span></div>`:""}</td></tr>`:"")}
-function renderCt(){const box=$("ctList");if(!box)return;
+function renderCt(force){const box=$("ctList");if(!box)return;
+  if(!force&&ctEdit&&box.querySelector("[data-ctform]"))return;
   const L=Object.entries(ctRows).map(([id,r])=>({id,...r})).filter(r=>r.name);
   const q=ctQ.toLowerCase(), hit=c=>!q||[c.name,c.legal,c.addr,c.reg,c.notes,c.phone,c.fax,...(c.people||[]).flatMap(p=>[p.name,p.phone,p.office,p.email,p.msg])].some(v=>String(v||"").toLowerCase().includes(q));
   const show=L.filter(c=>(!ctType||c.type===ctType)&&hit(c)).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru"));
@@ -2051,27 +2052,27 @@ $("ctView").addEventListener("submit",async e=>{const f=e.target.closest("[data-
   const rec=ctRead(f);if(!rec.name){f.elements.name.focus();return}
   const id=f.dataset.ctform||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
   if(!f.dataset.ctform&&Object.values(ctRows).some(c=>ctSame(c.name,rec.name))&&!confirmDup(rec.name))return;
-  ctRows[id]={...(ctRows[id]||{}),...rec};ctEdit="";renderCt();
+  ctRows[id]={...(ctRows[id]||{}),...rec};ctEdit="";renderCt(true);
   try{await db.collection("contacts").doc(id).set(ctRows[id])}catch(err){showStatus("Контакт не сохранился ("+(err&&err.code||"ошибка")+").",true)}});
 const confirmDup=n=>{const el=$("ctNote");el.textContent=`«${n}» уже есть в контактах — нажмите «Сохранить» ещё раз, чтобы всё равно добавить.`;if(el.dataset.dup===n){el.dataset.dup="";el.textContent="";return true}el.dataset.dup=n;return false};
 $("ctView").addEventListener("click",async e=>{const t=e.target;
-  const ty=t.closest("[data-cttype]");if(ty){ctType=ty.dataset.cttype;save("cttype",ctType);renderCt();return}
-  if(t.closest("#ctAdd")){ctEdit="new";$("ctList").dataset.prefill="";renderCt();const i=$("ctList").querySelector("[name=name]");i&&i.focus();return}
-  const nw=t.closest("[data-ctnew]");if(nw){ctEdit="new";$("ctList").dataset.prefill=nw.dataset.ctnew;const keep=ctType;ctType="";renderCt();ctType=keep;const f=$("ctList").querySelector("[data-ctform]");if(f){f.elements.type.value=nw.dataset.cttyp||"other";f.querySelector("[name=pn]").focus()}window.scrollTo({top:$("ctList").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});return}
-  const ed=t.closest("[data-ctedit]");if(ed){ctEdit=ed.dataset.ctedit;renderCt();$("ctList").scrollIntoView({block:"start",behavior:"smooth"});return}
-  const cx=t.closest("[data-ctx]");if(cx){const id=cx.dataset.ctx;ctOpen.has(id)?ctOpen.delete(id):ctOpen.add(id);renderCt();return}
-  if(t.closest("[data-ctcancel]")){ctEdit="";renderCt();return}
+  const ty=t.closest("[data-cttype]");if(ty){ctType=ty.dataset.cttype;save("cttype",ctType);renderCt(true);return}
+  if(t.closest("#ctAdd")){ctEdit="new";$("ctList").dataset.prefill="";renderCt(true);const i=$("ctList").querySelector("[name=name]");i&&i.focus();return}
+  const nw=t.closest("[data-ctnew]");if(nw){ctEdit="new";$("ctList").dataset.prefill=nw.dataset.ctnew;const keep=ctType;ctType="";renderCt(true);ctType=keep;const f=$("ctList").querySelector("[data-ctform]");if(f){f.elements.type.value=nw.dataset.cttyp||"other";f.querySelector("[name=pn]").focus()}window.scrollTo({top:$("ctList").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});return}
+  const ed=t.closest("[data-ctedit]");if(ed){ctEdit=ed.dataset.ctedit;renderCt(true);$("ctList").scrollIntoView({block:"start",behavior:"smooth"});return}
+  const cx=t.closest("[data-ctx]");if(cx){const id=cx.dataset.ctx;ctOpen.has(id)?ctOpen.delete(id):ctOpen.add(id);renderCt(true);return}
+  if(t.closest("[data-ctcancel]")){ctEdit="";renderCt(true);return}
   if(t.closest("[data-ctpadd]")){const box=t.closest("form").querySelector(".ctpeople"), r=box.querySelector(".ctp").cloneNode(true);r.querySelectorAll("input").forEach(i=>i.value="");box.appendChild(r);r.querySelector("input").focus();return}
   const pd=t.closest("[data-ctpdel]");if(pd){const box=pd.closest(".ctpeople");if(box.children.length>1)pd.closest(".ctp").remove();else pd.closest(".ctp").querySelectorAll("input").forEach(i=>i.value="");return}
   const dl=t.closest("[data-ctdel]");if(dl&&db&&canWrite){const id=dl.dataset.ctdel;if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="Точно удалить?";return}
-    const keep=ctRows[id];delete ctRows[id];ctEdit="";renderCt();try{await db.collection("contacts").doc(id).delete()}catch(err){ctRows[id]=keep;renderCt();showStatus("Не удалилось.",true)}return}
+    const keep=ctRows[id];delete ctRows[id];ctEdit="";renderCt(true);try{await db.collection("contacts").doc(id).delete()}catch(err){ctRows[id]=keep;renderCt(true);showStatus("Не удалилось.",true)}return}
   const od=t.closest("[data-ctord]");if(od){view="list";save("view",view);lSel=od.dataset.ctord;save("lsel",lSel);render();document.body.classList.add("lp-open");return}
   const cp=t.closest("[data-copy]");if(cp&&navigator.clipboard){navigator.clipboard.writeText(cp.dataset.copy).then(()=>{cp.textContent="✓";setTimeout(()=>cp.textContent="⧉",1200)}).catch(()=>{})}
 });
-$("ctQ").addEventListener("input",e=>{ctQ=e.target.value.trim();renderCt()});
+$("ctQ").addEventListener("input",e=>{ctQ=e.target.value.trim();renderCt(true)});
 $("vCt").onclick=()=>{view="ct";save("view",view);render()};
 (function waitCt(){if(!db){setTimeout(waitCt,500);return}
-  db.collection("contacts").onSnapshot(s=>{ctRows={};s.docs.filter(x=>x.exists).forEach(x=>ctRows[x.id]=x.data());if(view==="ct"&&!ctEdit)renderCt()},()=>{});})();
+  db.collection("contacts").onSnapshot(s=>{ctRows={};s.docs.filter(x=>x.exists).forEach(x=>ctRows[x.id]=x.data());if(view==="ct")renderCt()},()=>{});})();
 
 /* ---------- «Квитанции»: weekly expense receipts by photo → rows added to the shared Excel file ---------- */
 let rcRows={}, rcMeta={}, rcEmp="", rcWho="", rcBusy=false, rcHist={};
