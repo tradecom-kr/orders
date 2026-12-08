@@ -923,7 +923,14 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
 .cttop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cttop #ctQ{flex:1 1 260px;width:auto}
 .cttypes{display:flex;flex-wrap:wrap;gap:4px}.cttypes button{font:500 12.5px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:4px 10px;cursor:pointer;display:inline-flex;gap:5px;align-items:baseline}
 .cttypes button small{font:500 11px var(--f-mono)}.cttypes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.ctlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
+.ctlist{display:flex;flex-direction:column;gap:10px}
+.ctwrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto}
+.ctt-l{width:100%;border-collapse:collapse;font-size:13px}.ctt-l th{text-align:left;font:600 10.5px var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ctt-l td{padding:7px 10px;border-bottom:1px solid var(--soft);vertical-align:top}.ctt-l td>div+div{margin-top:3px}.ctt-l tr.ctr:hover td{background:var(--bg)}
+.ctt-l a{color:var(--accent);text-decoration:none}.ctt-l a:hover{text-decoration:underline}
+.ctn{min-width:200px}.ctn b{color:var(--ink);font-weight:600;margin-right:6px}.ctm{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}.cta{text-align:right;white-space:nowrap}
+.ctx{display:inline-block;width:16px;border:0;background:none;padding:0;color:var(--muted);cursor:pointer;font-size:12px}
+.ctd td{background:var(--bg);font-size:12.5px}.ctt-l .ctt{vertical-align:1px}
 .ctc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .ctc.ed{grid-column:1/-1;border-color:var(--accent)}
 .ctc>header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.ctc h3{margin:0 0 3px;font:600 15px var(--f-display);color:var(--ink)}
@@ -1993,7 +2000,8 @@ const CT_T=Object.fromEntries(CT_TYPES);
 const ctKey=n=>String(n||"").toLowerCase().replace(/주식회사|\(\s*주\s*\)|㈜|ооо|ип|co\.?,?\s*ltd\.?|inc\.?|corp\.?|llc|[«»"'.,()\s-]/gi,"");
 const ctSame=(a,b)=>{const x=ctKey(a),y=ctKey(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
 // companies met in orders: buyers, suppliers, lines, service companies with tax invoices
-function ctSeen(){const m=new Map();const add=(name,type,o)=>{name=String(name||"").trim();if(!name)return;const k=ctKey(name);if(!k)return;let r=[...m.values()].find(x=>ctSame(x.name,name));if(!r)m.set(k,r={name,type,orders:new Set()});if(o)r.orders.add(o.id)};
+const unspace=n=>String(n||"").replace(/(^|\s)((?:[가-힣]\s){2,}[가-힣])(?=\s|$)/g,(m,a,b)=>a+b.replace(/\s/g,""));
+function ctSeen(){const m=new Map();const add=(name,type,o)=>{name=unspace(String(name||"").trim());if(!name||OURS.test(name))return;const k=ctKey(name);if(!k)return;let r=[...m.values()].find(x=>ctSame(x.name,name));if(!r)m.set(k,r={name,type,orders:new Set()});if(o)r.orders.add(o.id)};
   orders.forEach(o=>{add(o.buyer,"buyer",o);sups(o).forEach(x=>add(x.name,"supplier",o));if(o.carrier)add(o.carrier,"line",o);(o.taxExtra||[]).forEach(x=>add(x.name,"service",o));(o.files||[]).forEach(f=>{if(f.issuer&&!OURS.test(f.issuer))add(f.issuer,"service",o)})});
   (typeof buyers!=="undefined"?buyers:[]).forEach(b=>add(b.name,"buyer",null));
   return [...m.values()]}
@@ -2009,18 +2017,20 @@ function ctForm(c){c=c||{};const people=(c.people&&c.people.length?c.people:[{}]
     <label class="f"><span>Банковские реквизиты</span><textarea name="bank" rows="2">${esc(c.bank||"")}</textarea></label>
     <label class="f"><span>Заметки</span><textarea name="notes" rows="2">${esc(c.notes||"")}</textarea></label>
     <div class="ctfa"><button class="btn primary" type="submit">Сохранить</button><button class="btn ghost" type="button" data-ctcancel>Отмена</button>${c.id?`<span class="sp"></span><button class="btn ghost" type="button" data-ctdel="${esc(c.id)}">Удалить</button>`:""}</div></form>`}
-function ctCard(c){const os=ctOrders(c), act=os.filter(o=>!o.arch&&!an(o).closed);
+let ctOpen=new Set();
+function ctRow(c){const os=ctOrders(c), act=os.filter(o=>!o.arch&&!an(o).closed), P=(c.people||[]).filter(p=>p.name||p.phone||p.email||p.msg);
   const tel=v=>`<a href="tel:${esc(String(v).replace(/[^\d+]/g,""))}">${esc(v)}</a>`, mail=v=>`<a href="mailto:${esc(v)}">${esc(v)}</a>`;
-  const phoneOrMail=v=>/@/.test(v)?mail(v):tel(v);
-  return `<article class="ctc" data-ctid="${esc(c.id)}"><header><div><h3>${esc(c.name)}</h3><span class="ctt t-${esc(c.type||"other")}">${esc(CT_T[c.type]||"Прочее")}</span></div>${canWrite?`<button type="button" class="btn ghost sm" data-ctedit="${esc(c.id)}">Изменить</button>`:""}</header>
-    ${(c.people||[]).filter(p=>p.name||p.phone||p.email||p.msg).map(p=>`<div class="ctpl"><b>${esc(p.name||"—")}</b>${p.phone?` ${tel(p.phone)}`:""}${p.email?` ${mail(p.email)}`:""}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}${p.phone||p.email?`<button type="button" class="ib" data-copy="${esc([p.name,p.phone,p.email].filter(Boolean).join(" "))}" title="Скопировать">⧉</button>`:""}</div>`).join("")}
-    ${c.phone?`<div class="ctkv"><span>Компания</span>${String(c.phone).split(/[,;]\s*/).map(phoneOrMail).join(", ")}</div>`:""}
-    ${c.fax?`<div class="ctkv"><span>Факс</span>${esc(c.fax)}<button type="button" class="ib" data-copy="${esc(c.fax)}" title="Скопировать">⧉</button></div>`:""}
-    ${c.site?`<div class="ctkv"><span>Сайт</span><a href="${esc(/^https?:/.test(c.site)?c.site:"https://"+c.site)}" target="_blank" rel="noopener">${esc(c.site)}</a></div>`:""}
-    ${c.addr?`<div class="ctkv"><span>Адрес</span>${esc(c.addr)}</div>`:""}${c.reg?`<div class="ctkv"><span>Рег. №</span>${esc(c.reg)}</div>`:""}
-    ${c.bank?`<div class="ctkv"><span>Банк</span><span class="ctpre">${esc(c.bank)}</span></div>`:""}${c.notes?`<div class="ctkv"><span>Заметки</span><span class="ctpre">${esc(c.notes)}</span></div>`:""}
-    ${os.length?`<div class="ctord">${act.length?`Текущие: ${act.slice(0,6).map(o=>`<button type="button" class="tdo" data-ctord="${esc(o.id)}">${esc(o.num||"заказ")}</button>`).join("")}`:""}<span class="note">всего заказов: ${os.length}</span></div>`:""}
-  </article>`}
+  const lines=f=>P.length?P.map(f).join(""):"<div>—</div>";
+  const more=c.addr||c.reg||c.bank||c.notes||c.site, open=ctOpen.has(c.id);
+  return `<tr class="ctr ${open?"open":""}" data-ctid="${esc(c.id)}">
+    <td class="ctn">${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}<b>${esc(c.name)}</b><span class="ctt t-${esc(c.type||"other")}">${esc(CT_T[c.type]||"Прочее")}</span></td>
+    <td>${lines(p=>`<div>${esc(p.name||"—")}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}</div>`)}</td>
+    <td class="ctm">${lines(p=>`<div>${p.phone?tel(p.phone):"—"}</div>`)}${c.phone?`<div class="note">${String(c.phone).split(/[,;]\s*/).map(v=>/@/.test(v)?mail(v):tel(v)).join(", ")}</div>`:""}</td>
+    <td>${lines(p=>`<div>${p.email?mail(p.email):"—"}</div>`)}</td>
+    <td class="ctm">${c.fax?esc(c.fax):""}</td>
+    <td>${act.slice(0,4).map(o=>`<button type="button" class="tdo" data-ctord="${esc(o.id)}">${esc(o.num||"заказ")}</button>`).join("")}${os.length>act.length?` <span class="note">${os.length} всего</span>`:""}</td>
+    <td class="cta">${canWrite?`<button type="button" class="btn ghost sm" data-ctedit="${esc(c.id)}">Изменить</button>`:""}</td></tr>`
+    +(open?`<tr class="ctd"><td></td><td colspan="6">${c.site?`<div class="ctkv"><span>Сайт</span><a href="${esc(/^https?:/.test(c.site)?c.site:"https://"+c.site)}" target="_blank" rel="noopener">${esc(c.site)}</a></div>`:""}${c.addr?`<div class="ctkv"><span>Адрес</span>${esc(c.addr)}</div>`:""}${c.reg?`<div class="ctkv"><span>Рег. №</span>${esc(c.reg)}</div>`:""}${c.bank?`<div class="ctkv"><span>Банк</span><span class="ctpre">${esc(c.bank)}</span></div>`:""}${c.notes?`<div class="ctkv"><span>Заметки</span><span class="ctpre">${esc(c.notes)}</span></div>`:""}</td></tr>`:"")}
 function renderCt(){const box=$("ctList");if(!box)return;
   const L=Object.entries(ctRows).map(([id,r])=>({id,...r})).filter(r=>r.name);
   const q=ctQ.toLowerCase(), hit=c=>!q||[c.name,c.addr,c.reg,c.notes,c.phone,c.fax,...(c.people||[]).flatMap(p=>[p.name,p.phone,p.email,p.msg])].some(v=>String(v||"").toLowerCase().includes(q));
@@ -2028,7 +2038,8 @@ function renderCt(){const box=$("ctList");if(!box)return;
   $("ctTypes").innerHTML=[["","Все"],...CT_TYPES].map(([k,t])=>`<button type="button" data-cttype="${k}" aria-pressed="${ctType===k}">${t}<small>${k?L.filter(c=>c.type===k).length:L.length}</small></button>`).join("");
   const missing=ctSeen().filter(s=>!L.some(c=>ctSame(c.name,s.name))&&(!ctType||s.type===ctType)&&(!q||s.name.toLowerCase().includes(q)));
   box.innerHTML=(ctEdit==="new"?`<article class="ctc ed">${ctForm({type:ctType||"supplier",name:$("ctList").dataset.prefill||""})}</article>`:"")
-    +show.map(c=>ctEdit===c.id?`<article class="ctc ed">${ctForm(c)}</article>`:ctCard(c)).join("")
+    +(ctEdit&&ctEdit!=="new"&&show.some(c=>c.id===ctEdit)?`<article class="ctc ed">${ctForm(show.find(c=>c.id===ctEdit))}</article>`:"")
+    +(show.length?`<div class="ctwrap"><table class="ctt-l"><thead><tr><th>Компания</th><th>Контактное лицо</th><th>Телефон</th><th>E-mail</th><th>Факс</th><th>Текущие заказы</th><th></th></tr></thead><tbody>${show.map(ctRow).join("")}</tbody></table></div>`:"")
     +(!show.length&&ctEdit!=="new"?`<p class="note">${L.length?"Ничего не найдено.":"Контактов пока нет. Добавьте первый или выберите компанию из заказов ниже."}</p>`:"");
   $("ctMiss").innerHTML=missing.length&&canWrite?`<h4>Есть в заказах, нет в контактах</h4><div class="ctmiss">${missing.slice(0,40).map(s=>`<button type="button" class="tdo" data-ctnew="${esc(s.name)}" data-cttyp="${esc(s.type)}" title="Добавить в контакты">+ ${esc(s.name)} <small>${esc(CT_T[s.type]||"")}</small></button>`).join("")}</div>`:"";
 }
@@ -2046,7 +2057,8 @@ $("ctView").addEventListener("click",async e=>{const t=e.target;
   const ty=t.closest("[data-cttype]");if(ty){ctType=ty.dataset.cttype;save("cttype",ctType);renderCt();return}
   if(t.closest("#ctAdd")){ctEdit="new";$("ctList").dataset.prefill="";renderCt();const i=$("ctList").querySelector("[name=name]");i&&i.focus();return}
   const nw=t.closest("[data-ctnew]");if(nw){ctEdit="new";$("ctList").dataset.prefill=nw.dataset.ctnew;const keep=ctType;ctType="";renderCt();ctType=keep;const f=$("ctList").querySelector("[data-ctform]");if(f){f.elements.type.value=nw.dataset.cttyp||"other";f.querySelector("[name=pn]").focus()}window.scrollTo({top:$("ctList").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});return}
-  const ed=t.closest("[data-ctedit]");if(ed){ctEdit=ed.dataset.ctedit;renderCt();return}
+  const ed=t.closest("[data-ctedit]");if(ed){ctEdit=ed.dataset.ctedit;renderCt();$("ctList").scrollIntoView({block:"start",behavior:"smooth"});return}
+  const cx=t.closest("[data-ctx]");if(cx){const id=cx.dataset.ctx;ctOpen.has(id)?ctOpen.delete(id):ctOpen.add(id);renderCt();return}
   if(t.closest("[data-ctcancel]")){ctEdit="";renderCt();return}
   if(t.closest("[data-ctpadd]")){const box=t.closest("form").querySelector(".ctpeople"), r=box.querySelector(".ctp").cloneNode(true);r.querySelectorAll("input").forEach(i=>i.value="");box.appendChild(r);r.querySelector("input").focus();return}
   const pd=t.closest("[data-ctpdel]");if(pd){const box=pd.closest(".ctpeople");if(box.children.length>1)pd.closest(".ctp").remove();else pd.closest(".ctp").querySelectorAll("input").forEach(i=>i.value="");return}
