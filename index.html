@@ -853,7 +853,7 @@ button.kdb:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-so
 .tdcar{font:600 11.5px var(--f-mono);color:var(--warn)}.tdby{font-size:11.5px;color:var(--ok)}
 .tdempty{color:var(--muted);font-size:13px}
 .tdlater summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:2px 0}.tdlater .tdl li{opacity:.8}
-@media (max-width:760px){.tdl li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 8px;align-items:start}.tdl li .tdgrip{grid-row:1/3;align-self:center}.tdl li .tdc{grid-column:2;min-width:0;width:100%}.tdm{grid-column:2;margin-left:24px;flex-wrap:wrap}.tded{flex-direction:column}.tded .tdein{flex:none;width:100%}.tdf #tdText{flex:1 1 100%}.tdf select,.tdf input[type=date]{flex:1 1 40%;max-width:none}}
+@media (max-width:760px){.tdl li.tdempty{display:block}.tdl li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 8px;align-items:start}.tdl li .tdgrip{grid-row:1/3;align-self:center}.tdl li .tdc{grid-column:2;min-width:0;width:100%}.tdm{grid-column:2;margin-left:24px;flex-wrap:wrap}.tded{flex-direction:column}.tded .tdein{flex:none;width:100%}.tdf #tdText{flex:1 1 100%}.tdf select,.tdf input[type=date]{flex:1 1 40%;max-width:none}}
 
 /* ===== calmer look: what matters is bold and coloured, the rest is quiet ===== */
 header.top{align-items:center;gap:8px 16px;padding:2px 0 10px;border-bottom:1px solid var(--line)}
@@ -873,6 +873,8 @@ header.top>div:last-child{align-items:center;gap:6px}
 .tdf #tdText,.tdf select,.tdf input[type=date],.tdf .btn{height:32px;font-size:13px}
 /* toolbar: views first, filters after; Excel / fold only on the cards view */
 .bar .seg{order:-1}.bar #q{flex:1 1 260px}
+/* phones: the six views fit the screen — they wrap into a tidy grid instead of running off the edge */
+@media (max-width:640px){.bar .seg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;border-radius:12px;box-sizing:border-box}.bar .seg button{padding:7px 4px;font-size:12.5px;border-radius:9px;white-space:nowrap}}
 body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display:none}
 .bar .chk{font-size:12.5px;color:var(--muted)}
 /* week strip: lighter */
@@ -944,6 +946,21 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
 .ctfa{display:flex;gap:6px;align-items:center}.ctfa .sp{flex:1}
 .ctmiss{display:flex;flex-wrap:wrap;gap:6px}#ctMiss h4{margin:6px 0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 @media (max-width:640px){.ctlist{grid-template-columns:1fr}.ctp{grid-template-columns:1fr 1fr}.ctp .lun{grid-column:2;justify-self:end}}
+
+/* order filters only where they apply */
+body[data-tab="ct"] #q,body[data-tab="ct"] #fBuyer,body[data-tab="ct"] #showArch,body[data-tab="ct"] label.chk:has(#showArch),
+body[data-tab="rc"] #q,body[data-tab="rc"] #fBuyer,body[data-tab="rc"] label.chk:has(#showArch){display:none}
+@media (max-width:640px){
+  .ctt-l thead{display:none}.ctt-l,.ctt-l tbody{display:block}
+  .ctt-l tr.ctr{display:block;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .ctt-l tr.ctr td{display:flex;gap:8px;padding:2px 0;border:0;background:none!important}
+  .ctt-l tr.ctr td[data-l]::before{content:attr(data-l);flex:0 0 84px;color:var(--muted);font:500 11.5px var(--f-body)}
+  .ctt-l tr.ctr td[data-l]:empty,.ctt-l tr.ctr td.ctl:empty{display:none}
+  .ctt-l tr.ctr td[data-l]{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px}.ctt-l tr.ctr td[data-l]::before{grid-column:1;grid-row:1}.ctt-l tr.ctr td[data-l]>*{grid-column:2}
+  .ctt-l tr.ctd{display:block}.ctt-l tr.ctd td{display:block;border:0}.ctt-l tr.ctd td:first-child{display:none}
+  .ctwrap{overflow:visible}
+}
+@media (max-width:640px){.kds{flex-wrap:wrap;max-width:100%}.kds .kcol{flex:1 1 130px;min-width:0}.kds .kdb{width:100%!important}.kds .kwho{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.kds .kar{display:none}}
 </style>
 
 </head>
@@ -2025,12 +2042,12 @@ function ctRow(c){const P=(c.people||[]).filter(p=>p.name||p.phone||p.office||p.
   const more=c.addr||c.reg||c.bank||c.notes||c.site||c.acct, open=ctOpen.has(c.id);
   return `<tr class="ctr ${open?"open":""}" data-ctid="${esc(c.id)}">
     <td class="ctn">${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}${canWrite?`<button type="button" class="ctname" data-ctedit="${esc(c.id)}" title="Открыть карточку">${esc(c.name)}</button>`:`<b>${esc(c.name)}</b>`}</td>
-    <td class="ctl">${esc(c.legal||"")}</td>
-    <td>${lines(p=>`<div>${esc(p.name||"—")}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}</div>`)}</td>
-    <td class="ctm">${lines(p=>`<div>${p.phone?tel(p.phone):"—"}</div>`)}</td>
-    <td class="ctm">${lines(p=>`<div>${p.office?tel(p.office):"—"}</div>`)}${c.phone?`<div class="note" title="Общий телефон офиса">${String(c.phone).split(/[,;]\s*/).map(v=>/@/.test(v)?mail(v):tel(v)).join(", ")}</div>`:""}</td>
-    <td>${lines(p=>`<div>${p.email?mail(p.email):"—"}</div>`)}</td>
-    <td class="ctm">${c.fax?esc(c.fax):""}</td>
+    <td class="ctl" data-l="Официально">${esc(c.legal||"")}</td>
+    <td data-l="Контакт">${lines(p=>`<div>${esc(p.name||"—")}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}</div>`)}</td>
+    <td class="ctm" data-l="Мобильный">${lines(p=>`<div>${p.phone?tel(p.phone):"—"}</div>`)}</td>
+    <td class="ctm" data-l="Офис">${lines(p=>`<div>${p.office?tel(p.office):"—"}</div>`)}${c.phone?`<div class="note" title="Общий телефон офиса">${String(c.phone).split(/[,;]\s*/).map(v=>/@/.test(v)?mail(v):tel(v)).join(", ")}</div>`:""}</td>
+    <td data-l="E-mail">${lines(p=>`<div>${p.email?mail(p.email):"—"}</div>`)}</td>
+    <td class="ctm" data-l="Факс">${c.fax?esc(c.fax):""}</td>
 </tr>`
     +(open?`<tr class="ctd"><td></td><td colspan="6">${c.site?`<div class="ctkv"><span>Сайт</span><a href="${esc(/^https?:/.test(c.site)?c.site:"https://"+c.site)}" target="_blank" rel="noopener">${esc(c.site)}</a></div>`:""}${c.addr?`<div class="ctkv"><span>Адрес</span>${esc(c.addr)}</div>`:""}${c.reg?`<div class="ctkv"><span>Рег. №</span>${esc(c.reg)}</div>`:""}${c.acct?`<div class="ctkv"><span>Счёт</span><span class="ctm">${esc(c.acct)}</span>${c.bankName?` <span class="note">${esc(c.bankName)}</span>`:""}<button type="button" class="ib" data-copy="${esc(c.acct)}" title="Скопировать номер счёта">⧉</button></div>`:""}${c.bank?`<div class="ctkv"><span>Банк</span><span class="ctpre">${esc(c.bank)}</span></div>`:""}${c.notes?`<div class="ctkv"><span>Заметки</span><span class="ctpre">${esc(c.notes)}</span></div>`:""}</td></tr>`:"")}
 function renderCt(force){const box=$("ctList");if(!box)return;
