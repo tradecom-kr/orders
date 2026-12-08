@@ -919,6 +919,24 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
 .dtx ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
 .dtx li{display:flex;align-items:center;gap:10px}.dtxn{min-width:120px;font-weight:500;color:var(--ink)}.dtx li.ok .dtxs{color:var(--ok)}.dtx li.no .dtxs{color:var(--danger)}
 .dtxc,.stxok{display:inline-flex;align-items:center;gap:4px;color:var(--muted);cursor:pointer;font-size:12px}.dtxc input,.stxok input{width:14px;height:14px;margin:0}
+/* «Контакты» */
+.cttop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cttop #ctQ{flex:1 1 260px;width:auto}
+.cttypes{display:flex;flex-wrap:wrap;gap:4px}.cttypes button{font:500 12.5px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:4px 10px;cursor:pointer;display:inline-flex;gap:5px;align-items:baseline}
+.cttypes button small{font:500 11px var(--f-mono)}.cttypes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ctlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
+.ctc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ctc.ed{grid-column:1/-1;border-color:var(--accent)}
+.ctc>header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.ctc h3{margin:0 0 3px;font:600 15px var(--f-display);color:var(--ink)}
+.ctt{font:600 10.5px var(--f-body);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--soft);border-radius:999px;padding:1px 8px}
+.ctt.t-buyer{background:var(--accent-soft);color:var(--accent)}.ctt.t-supplier{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.ctpl{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.ctpl b{font-weight:600;color:var(--ink)}.ctc a{color:var(--accent);text-decoration:none}.ctc a:hover{text-decoration:underline}
+.ctkv{display:flex;gap:8px}.ctkv>span:first-child{flex:0 0 74px;color:var(--muted);font-size:12px}.ctpre{white-space:pre-wrap}
+.ctord{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border-top:1px solid var(--soft);padding-top:6px;font-size:12px;color:var(--muted)}
+.ctf{display:flex;flex-direction:column;gap:8px}.ctfr{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.ctpeople{display:flex;flex-direction:column;gap:6px}.ctp{display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1.2fr auto;gap:6px;align-items:center}
+.ctfa{display:flex;gap:6px;align-items:center}.ctfa .sp{flex:1}
+.ctmiss{display:flex;flex-wrap:wrap;gap:6px}#ctMiss h4{margin:6px 0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+@media (max-width:640px){.ctlist{grid-template-columns:1fr}.ctp{grid-template-columns:1fr 1fr}.ctp .lun{grid-column:2;justify-self:end}}
 </style>
 
 </head>
@@ -950,6 +968,7 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
       <button type="button" id="vTime" aria-pressed="false">Календарь</button>
       <button type="button" id="vDocs" aria-pressed="false">Документы</button>
       <button type="button" id="vRc" aria-pressed="false">Квитанции</button>
+      <button type="button" id="vCt" aria-pressed="false">Контакты</button>
     </div>
     <button class="btn ghost" type="button" id="foldAll">Свернуть все</button>
     <button class="btn ghost" type="button" id="xlsBtn">Выгрузить в Excel</button>
@@ -977,6 +996,7 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
     <div class="bar"><select id="fOrder" aria-label="Номер заказа" style="width:auto;max-width:260px;background:var(--panel)"><option value="">Все заказы</option></select><select id="fKind" aria-label="Тип документа" style="width:auto;background:var(--panel)"></select><select id="dSort" aria-label="Сортировка документов" style="width:auto;background:var(--panel)"><option value="num">По номеру заказа</option><option value="date">По дате загрузки</option></select><span class="note" id="docsCount"></span><span id="stor" class="stor" hidden></span></div>
     <div class="files" id="docsAll"></div>
   </section>
+  <section id="ctView" hidden style="display:flex;flex-direction:column;gap:12px"><div class="cttop"><input id="ctQ" type="search" placeholder="Поиск: компания, человек, телефон, e-mail…" aria-label="Поиск контактов"><button class="btn primary" type="button" id="ctAdd">+ Контакт</button></div><div class="cttypes" id="ctTypes" role="group" aria-label="Тип"></div><p class="note" id="ctNote" style="margin:0"></p><div class="ctlist" id="ctList"></div><div id="ctMiss"></div></section>
   <section id="rcView" hidden style="display:flex;flex-direction:column;gap:12px">
     <div class="bar rcbar">
       <select id="rcEmp" aria-label="Сотрудник" style="width:auto;background:var(--panel)"></select>
@@ -1237,7 +1257,7 @@ let orders=[], db=null, canWrite=true, canWriteKnown=false, view="over", kpiFilt
 
 function load(k,d){try{const v=localStorage.getItem("tc_orders_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem("tc_orders_"+k,JSON.stringify(v))}catch(e){}}
-view=load("view","list"); if(!["list","over","time","docs","rc"].includes(view))view="list";
+view=load("view","list"); if(!["list","over","time","docs","rc","ct"].includes(view))view="list";
 
 const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const pd=s=>{if(!s)return null;const[y,m,d]=String(s).slice(0,10).split("-").map(Number);if(!y)return null;return new Date(y,m-1,d)};
@@ -1966,6 +1986,78 @@ $("todo").addEventListener("pointerup",tdDrop);$("todo").addEventListener("point
 })();
 setInterval(()=>{if(tdEdit||tdDrag)return;if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest("#tdForm"))renderTodo()},60000);
 setTimeout(renderTodo,0);
+/* ---------- «Контакты»: counterparties — buyers, suppliers, lines, brokers, forwarders — with people, phones, e-mail ---------- */
+let ctRows={}, ctEdit="", ctType=load("cttype",""), ctQ="";
+const CT_TYPES=[["buyer","Покупатель"],["supplier","Поставщик"],["line","Линия / перевозчик"],["forwarder","Экспедитор / брокер"],["service","Услуги"],["other","Прочее"]];
+const CT_T=Object.fromEntries(CT_TYPES);
+const ctKey=n=>String(n||"").toLowerCase().replace(/주식회사|\(\s*주\s*\)|㈜|ооо|ип|co\.?,?\s*ltd\.?|inc\.?|corp\.?|llc|[«»"'.,()\s-]/gi,"");
+const ctSame=(a,b)=>{const x=ctKey(a),y=ctKey(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
+// companies met in orders: buyers, suppliers, lines, service companies with tax invoices
+function ctSeen(){const m=new Map();const add=(name,type,o)=>{name=String(name||"").trim();if(!name)return;const k=ctKey(name);if(!k)return;let r=[...m.values()].find(x=>ctSame(x.name,name));if(!r)m.set(k,r={name,type,orders:new Set()});if(o)r.orders.add(o.id)};
+  orders.forEach(o=>{add(o.buyer,"buyer",o);sups(o).forEach(x=>add(x.name,"supplier",o));if(o.carrier)add(o.carrier,"line",o);(o.taxExtra||[]).forEach(x=>add(x.name,"service",o));(o.files||[]).forEach(f=>{if(f.issuer&&!OURS.test(f.issuer))add(f.issuer,"service",o)})});
+  (typeof buyers!=="undefined"?buyers:[]).forEach(b=>add(b.name,"buyer",null));
+  return [...m.values()]}
+const ctOrders=c=>orders.filter(o=>[o.buyer,o.carrier,...sups(o).map(x=>x.name),...(o.taxExtra||[]).map(x=>x.name),...(o.files||[]).map(f=>f.issuer)].some(n=>n&&ctSame(n,c.name)));
+function ctForm(c){c=c||{};const people=(c.people&&c.people.length?c.people:[{}]);
+  return `<form class="ctf" data-ctform="${esc(c.id||"")}" autocomplete="off">
+    <div class="ctfr"><label class="f"><span>Компания</span><input name="name" value="${esc(c.name||"")}" required placeholder="Например, 서진쉬핑 / ООО «Группа Компаний «Движение»"></label>
+      <label class="f"><span>Тип</span><select name="type">${CT_TYPES.map(([k,t])=>`<option value="${k}" ${c.type===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
+    <div class="ctpeople">${people.map((p,i)=>`<div class="ctp" data-i="${i}"><input name="pn" value="${esc(p.name||"")}" placeholder="Имя, должность"><input name="pp" value="${esc(p.phone||"")}" placeholder="Телефон" inputmode="tel"><input name="pe" value="${esc(p.email||"")}" placeholder="E-mail" inputmode="email"><input name="pm" value="${esc(p.msg||"")}" placeholder="KakaoTalk / WhatsApp / Telegram"><button type="button" class="lun" data-ctpdel title="Убрать человека">✕</button></div>`).join("")}</div>
+    <button type="button" class="btn ghost sm" data-ctpadd>+ ещё человек</button>
+    <div class="ctfr"><label class="f"><span>Телефон / e-mail компании</span><input name="phone" value="${esc(c.phone||"")}"></label><label class="f"><span>Сайт</span><input name="site" value="${esc(c.site||"")}" placeholder="https://"></label></div>
+    <div class="ctfr"><label class="f"><span>Адрес</span><input name="addr" value="${esc(c.addr||"")}"></label><label class="f"><span>Рег. номер (사업자번호 / ИНН)</span><input name="reg" value="${esc(c.reg||"")}"></label></div>
+    <label class="f"><span>Банковские реквизиты</span><textarea name="bank" rows="2">${esc(c.bank||"")}</textarea></label>
+    <label class="f"><span>Заметки</span><textarea name="notes" rows="2">${esc(c.notes||"")}</textarea></label>
+    <div class="ctfa"><button class="btn primary" type="submit">Сохранить</button><button class="btn ghost" type="button" data-ctcancel>Отмена</button>${c.id?`<span class="sp"></span><button class="btn ghost" type="button" data-ctdel="${esc(c.id)}">Удалить</button>`:""}</div></form>`}
+function ctCard(c){const os=ctOrders(c), act=os.filter(o=>!o.arch&&!an(o).closed);
+  const tel=v=>`<a href="tel:${esc(String(v).replace(/[^\d+]/g,""))}">${esc(v)}</a>`, mail=v=>`<a href="mailto:${esc(v)}">${esc(v)}</a>`;
+  const phoneOrMail=v=>/@/.test(v)?mail(v):tel(v);
+  return `<article class="ctc" data-ctid="${esc(c.id)}"><header><div><h3>${esc(c.name)}</h3><span class="ctt t-${esc(c.type||"other")}">${esc(CT_T[c.type]||"Прочее")}</span></div>${canWrite?`<button type="button" class="btn ghost sm" data-ctedit="${esc(c.id)}">Изменить</button>`:""}</header>
+    ${(c.people||[]).filter(p=>p.name||p.phone||p.email||p.msg).map(p=>`<div class="ctpl"><b>${esc(p.name||"—")}</b>${p.phone?` ${tel(p.phone)}`:""}${p.email?` ${mail(p.email)}`:""}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}${p.phone||p.email?`<button type="button" class="ib" data-copy="${esc([p.name,p.phone,p.email].filter(Boolean).join(" "))}" title="Скопировать">⧉</button>`:""}</div>`).join("")}
+    ${c.phone?`<div class="ctkv"><span>Компания</span>${String(c.phone).split(/[,;]\s*/).map(phoneOrMail).join(", ")}</div>`:""}
+    ${c.site?`<div class="ctkv"><span>Сайт</span><a href="${esc(/^https?:/.test(c.site)?c.site:"https://"+c.site)}" target="_blank" rel="noopener">${esc(c.site)}</a></div>`:""}
+    ${c.addr?`<div class="ctkv"><span>Адрес</span>${esc(c.addr)}</div>`:""}${c.reg?`<div class="ctkv"><span>Рег. №</span>${esc(c.reg)}</div>`:""}
+    ${c.bank?`<div class="ctkv"><span>Банк</span><span class="ctpre">${esc(c.bank)}</span></div>`:""}${c.notes?`<div class="ctkv"><span>Заметки</span><span class="ctpre">${esc(c.notes)}</span></div>`:""}
+    ${os.length?`<div class="ctord">${act.length?`Текущие: ${act.slice(0,6).map(o=>`<button type="button" class="tdo" data-ctord="${esc(o.id)}">${esc(o.num||"заказ")}</button>`).join("")}`:""}<span class="note">всего заказов: ${os.length}</span></div>`:""}
+  </article>`}
+function renderCt(){const box=$("ctList");if(!box)return;
+  const L=Object.entries(ctRows).map(([id,r])=>({id,...r})).filter(r=>r.name);
+  const q=ctQ.toLowerCase(), hit=c=>!q||[c.name,c.addr,c.reg,c.notes,c.phone,...(c.people||[]).flatMap(p=>[p.name,p.phone,p.email,p.msg])].some(v=>String(v||"").toLowerCase().includes(q));
+  const show=L.filter(c=>(!ctType||c.type===ctType)&&hit(c)).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru"));
+  $("ctTypes").innerHTML=[["","Все"],...CT_TYPES].map(([k,t])=>`<button type="button" data-cttype="${k}" aria-pressed="${ctType===k}">${t}<small>${k?L.filter(c=>c.type===k).length:L.length}</small></button>`).join("");
+  const missing=ctSeen().filter(s=>!L.some(c=>ctSame(c.name,s.name))&&(!ctType||s.type===ctType)&&(!q||s.name.toLowerCase().includes(q)));
+  box.innerHTML=(ctEdit==="new"?`<article class="ctc ed">${ctForm({type:ctType||"supplier",name:$("ctList").dataset.prefill||""})}</article>`:"")
+    +show.map(c=>ctEdit===c.id?`<article class="ctc ed">${ctForm(c)}</article>`:ctCard(c)).join("")
+    +(!show.length&&ctEdit!=="new"?`<p class="note">${L.length?"Ничего не найдено.":"Контактов пока нет. Добавьте первый или выберите компанию из заказов ниже."}</p>`:"");
+  $("ctMiss").innerHTML=missing.length&&canWrite?`<h4>Есть в заказах, нет в контактах</h4><div class="ctmiss">${missing.slice(0,40).map(s=>`<button type="button" class="tdo" data-ctnew="${esc(s.name)}" data-cttyp="${esc(s.type)}" title="Добавить в контакты">+ ${esc(s.name)} <small>${esc(CT_T[s.type]||"")}</small></button>`).join("")}</div>`:"";
+}
+function ctRead(f){const g=n=>(f.elements[n]&&f.elements[n].value||"").trim();
+  const people=[...f.querySelectorAll(".ctp")].map(r=>({name:r.querySelector('[name=pn]').value.trim(),phone:r.querySelector('[name=pp]').value.trim(),email:r.querySelector('[name=pe]').value.trim(),msg:r.querySelector('[name=pm]').value.trim()})).filter(p=>p.name||p.phone||p.email||p.msg);
+  return {name:g("name"),type:g("type"),people,phone:g("phone"),site:g("site"),addr:g("addr"),reg:g("reg"),bank:g("bank"),notes:g("notes"),updatedAt:new Date().toISOString(),by:meEmail()}}
+$("ctView").addEventListener("submit",async e=>{const f=e.target.closest("[data-ctform]");if(!f)return;e.preventDefault();if(!db||!canWrite)return;
+  const rec=ctRead(f);if(!rec.name){f.elements.name.focus();return}
+  const id=f.dataset.ctform||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+  if(!f.dataset.ctform&&Object.values(ctRows).some(c=>ctSame(c.name,rec.name))&&!confirmDup(rec.name))return;
+  ctRows[id]={...(ctRows[id]||{}),...rec};ctEdit="";renderCt();
+  try{await db.collection("contacts").doc(id).set(ctRows[id])}catch(err){showStatus("Контакт не сохранился ("+(err&&err.code||"ошибка")+").",true)}});
+const confirmDup=n=>{const el=$("ctNote");el.textContent=`«${n}» уже есть в контактах — нажмите «Сохранить» ещё раз, чтобы всё равно добавить.`;if(el.dataset.dup===n){el.dataset.dup="";el.textContent="";return true}el.dataset.dup=n;return false};
+$("ctView").addEventListener("click",async e=>{const t=e.target;
+  const ty=t.closest("[data-cttype]");if(ty){ctType=ty.dataset.cttype;save("cttype",ctType);renderCt();return}
+  if(t.closest("#ctAdd")){ctEdit="new";$("ctList").dataset.prefill="";renderCt();const i=$("ctList").querySelector("[name=name]");i&&i.focus();return}
+  const nw=t.closest("[data-ctnew]");if(nw){ctEdit="new";$("ctList").dataset.prefill=nw.dataset.ctnew;const keep=ctType;ctType="";renderCt();ctType=keep;const f=$("ctList").querySelector("[data-ctform]");if(f){f.elements.type.value=nw.dataset.cttyp||"other";f.querySelector("[name=pn]").focus()}window.scrollTo({top:$("ctList").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});return}
+  const ed=t.closest("[data-ctedit]");if(ed){ctEdit=ed.dataset.ctedit;renderCt();return}
+  if(t.closest("[data-ctcancel]")){ctEdit="";renderCt();return}
+  if(t.closest("[data-ctpadd]")){const box=t.closest("form").querySelector(".ctpeople"), r=box.querySelector(".ctp").cloneNode(true);r.querySelectorAll("input").forEach(i=>i.value="");box.appendChild(r);r.querySelector("input").focus();return}
+  const pd=t.closest("[data-ctpdel]");if(pd){const box=pd.closest(".ctpeople");if(box.children.length>1)pd.closest(".ctp").remove();else pd.closest(".ctp").querySelectorAll("input").forEach(i=>i.value="");return}
+  const dl=t.closest("[data-ctdel]");if(dl&&db&&canWrite){const id=dl.dataset.ctdel;if(dl.dataset.sure!=="1"){dl.dataset.sure="1";dl.textContent="Точно удалить?";return}
+    const keep=ctRows[id];delete ctRows[id];ctEdit="";renderCt();try{await db.collection("contacts").doc(id).delete()}catch(err){ctRows[id]=keep;renderCt();showStatus("Не удалилось.",true)}return}
+  const od=t.closest("[data-ctord]");if(od){view="list";save("view",view);lSel=od.dataset.ctord;save("lsel",lSel);render();document.body.classList.add("lp-open");return}
+  const cp=t.closest("[data-copy]");if(cp&&navigator.clipboard){navigator.clipboard.writeText(cp.dataset.copy).then(()=>{cp.textContent="✓";setTimeout(()=>cp.textContent="⧉",1200)}).catch(()=>{})}
+});
+$("ctQ").addEventListener("input",e=>{ctQ=e.target.value.trim();renderCt()});
+$("vCt").onclick=()=>{view="ct";save("view",view);render()};
+(function waitCt(){if(!db){setTimeout(waitCt,500);return}
+  db.collection("contacts").onSnapshot(s=>{ctRows={};s.docs.filter(x=>x.exists).forEach(x=>ctRows[x.id]=x.data());if(view==="ct"&&!ctEdit)renderCt()},()=>{});})();
 
 /* ---------- «Квитанции»: weekly expense receipts by photo → rows added to the shared Excel file ---------- */
 let rcRows={}, rcMeta={}, rcEmp="", rcWho="", rcBusy=false, rcHist={};
@@ -2252,9 +2344,9 @@ function renderUpcoming(vis){
 function render(){document.body.dataset.tab=view;
   fillBuyerFilter();
   renderKpis();
-  [["vList","list"],["vOver","over"],["vTime","time"],["vDocs","docs"],["vRc","rc"]].forEach(([b,v])=>$(b).setAttribute("aria-pressed",view===v));
-  $("listView").hidden=view!=="list";$("overView").hidden=view!=="over";$("timeView").hidden=view!=="time";$("docsView").hidden=view!=="docs";$("rcView").hidden=view!=="rc";
-  if(view==="list")renderList();else if(view==="over")renderOverview();else if(view==="time")renderTimeline();else if(view==="rc")renderRc();else renderDocsAll();
+  [["vList","list"],["vOver","over"],["vTime","time"],["vDocs","docs"],["vRc","rc"],["vCt","ct"]].forEach(([b,v])=>$(b).setAttribute("aria-pressed",view===v));
+  $("listView").hidden=view!=="list";$("overView").hidden=view!=="over";$("timeView").hidden=view!=="time";$("docsView").hidden=view!=="docs";$("rcView").hidden=view!=="rc";$("ctView").hidden=view!=="ct";
+  if(view==="list")renderList();else if(view==="over")renderOverview();else if(view==="time")renderTimeline();else if(view==="rc")renderRc();else if(view==="ct")renderCt();else renderDocsAll();
   $("addBtn").disabled=!canWrite;$("archBtn").disabled=!canWrite;
 }
 
