@@ -928,7 +928,7 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
 .ctt-l{width:100%;border-collapse:collapse;font-size:13px}.ctt-l th{text-align:left;font:600 10.5px var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ctt-l td{padding:7px 10px;border-bottom:1px solid var(--soft);vertical-align:top}.ctt-l td>div+div{margin-top:3px}.ctt-l tr.ctr:hover td{background:var(--bg)}
 .ctt-l a{color:var(--accent);text-decoration:none}.ctt-l a:hover{text-decoration:underline}
-.ctn{min-width:160px;cursor:pointer;user-select:none}.ctn:hover b{color:var(--accent)}.ctl{color:var(--muted);min-width:160px}.ctn b{color:var(--ink);font-weight:600;margin-right:6px}.ctm{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}.cta{text-align:right;white-space:nowrap}
+.ctn{min-width:160px}.ctname{border:0;background:none;padding:0;font:600 13px var(--f-body);color:var(--accent);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 35%,transparent);text-underline-offset:3px}.ctname:hover{text-decoration-color:var(--accent)}.ctl{color:var(--muted);min-width:160px}.ctn b{color:var(--ink);font-weight:600;margin-right:6px}.ctm{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}.cta{text-align:right;white-space:nowrap}
 .ctx{display:inline-block;width:16px;border:0;background:none;padding:0;color:var(--muted);cursor:pointer;font-size:12px}
 .ctd td{background:var(--bg);font-size:12.5px}.ctt-l .ctt{vertical-align:1px}
 .ctc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
@@ -2023,7 +2023,7 @@ function ctRow(c){const P=(c.people||[]).filter(p=>p.name||p.phone||p.office||p.
   const lines=f=>P.length?P.map(f).join(""):"<div>—</div>";
   const more=c.addr||c.reg||c.bank||c.notes||c.site, open=ctOpen.has(c.id);
   return `<tr class="ctr ${open?"open":""}" data-ctid="${esc(c.id)}">
-    <td class="ctn" ${canWrite?`data-ctdbl="${esc(c.id)}" title="Дважды нажмите, чтобы открыть карточку и изменить"`:""}>${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}<b>${esc(c.name)}</b></td>
+    <td class="ctn">${more?`<button type="button" class="ctx" data-ctx="${esc(c.id)}" aria-expanded="${open}" title="Подробнее">${open?"▾":"▸"}</button>`:`<span class="ctx"></span>`}${canWrite?`<button type="button" class="ctname" data-ctedit="${esc(c.id)}" title="Открыть карточку">${esc(c.name)}</button>`:`<b>${esc(c.name)}</b>`}</td>
     <td class="ctl">${esc(c.legal||"")}</td>
     <td>${lines(p=>`<div>${esc(p.name||"—")}${p.msg?` <span class="note">${esc(p.msg)}</span>`:""}</div>`)}</td>
     <td class="ctm">${lines(p=>`<div>${p.phone?tel(p.phone):"—"}</div>`)}</td>
@@ -2069,7 +2069,6 @@ $("ctView").addEventListener("click",async e=>{const t=e.target;
   const od=t.closest("[data-ctord]");if(od){view="list";save("view",view);lSel=od.dataset.ctord;save("lsel",lSel);render();document.body.classList.add("lp-open");return}
   const cp=t.closest("[data-copy]");if(cp&&navigator.clipboard){navigator.clipboard.writeText(cp.dataset.copy).then(()=>{cp.textContent="✓";setTimeout(()=>cp.textContent="⧉",1200)}).catch(()=>{})}
 });
-$("ctView").addEventListener("dblclick",e=>{const c=e.target.closest("[data-ctdbl]");if(!c||e.target.closest("[data-ctx]"))return;e.preventDefault();window.getSelection&&window.getSelection().removeAllRanges();ctEdit=c.dataset.ctdbl;renderCt(true);$("ctList").scrollIntoView({block:"start",behavior:"smooth"})});
 $("ctQ").addEventListener("input",e=>{ctQ=e.target.value.trim();renderCt(true)});
 $("vCt").onclick=()=>{view="ct";save("view",view);render()};
 (function waitCt(){if(!db){setTimeout(waitCt,500);return}
