@@ -1078,7 +1078,6 @@ body:not([data-tab="over"]) #foldAll,body:not([data-tab="over"]) #xlsBtn{display
         </div>
         <div class="dockinds" id="docKinds"></div>
         <div class="files" id="fileList"></div>
-        <div><button class="btn" type="button" id="packBtn" data-pack>Собрать пакет для таможенного брокера (.zip)</button></div>
       </fieldset>
       <fieldset data-sec="notes">
         <legend>Заметки</legend>
@@ -1214,7 +1213,7 @@ const STEP={
   bl:     {n:"10.2",t:"Коносамент получен", mode:"doc", doc:"bl", next:"Получить коносамент"},
   freight:{n:"11",  t:"Счёт за отгрузку получен", mode:"doc", doc:"freight", next:"Загрузить счёт за отгрузку"},
   broker: {n:"12",  t:"Пакет документов отправлен таможенному брокеру", mode:"manual", next:"Собрать пакет и отправить таможенному брокеру"},
-  closed: {n:"13",  t:"Сделка успешно завершена", mode:"manual", next:"Завершить сделку — финиш близко"}
+  closed: {n:"13",  t:"Сделка успешно завершена", mode:"manual", hint:"У экспорта отмечается само, когда загружен счёт за отгрузку", next:"Завершить сделку — финиш близко"}
 };
 // documents each phase must have once the order has reached it
 const REQ={docs:["kp","cs_den","ipl"],pay:["cs_ti","cs_both"],load:["exp","photo","expd"],port:["bl","freight"]};
@@ -1366,8 +1365,8 @@ const etaDone=o=>isImp(o)?stepDone(o,"arrive"):(!!o.eta&&days(o.eta)<0)||stepDon
 // a step marked «не нужно» in this order counts as closed and its paper is not asked for
 const skipped=(o,id)=>!!(o&&o.skip&&o.skip[id]);
 const skipDoc=(o,r)=>!!(o&&o.skip)&&Object.keys(o.skip).some(id=>o.skip[id]&&STEP[id]&&STEP[id].doc===r);
-function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bank"&&hasDoc(o,"cs_den"))return true;if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
-function stepDate(o,id){if(skipped(o,id))return "";const s=STEP[id];if(id==="got")return o.date||String(o.createdAt||"").slice(0,10);if(id==="photo"&&linkOK(o.photoLink)&&o.photoAt)return o.photoAt;if(s.mode==="doc")return docDate(o,s.doc);return (o.steps&&o.steps[id])||""}
+function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bank"&&hasDoc(o,"cs_den"))return true;if(id==="closed"&&!isImp(o)&&hasDoc(o,"freight")&&!(o.steps&&o.steps.closed===""))return true;if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
+function stepDate(o,id){if(skipped(o,id))return "";const s=STEP[id];if(id==="closed"&&!isImp(o)&&!(o.steps&&o.steps.closed)&&hasDoc(o,"freight"))return docDate(o,"freight");if(id==="got")return o.date||String(o.createdAt||"").slice(0,10);if(id==="photo"&&linkOK(o.photoLink)&&o.photoAt)return o.photoAt;if(s.mode==="doc")return docDate(o,s.doc);return (o.steps&&o.steps[id])||""}
 function nextText(o,id){
   const s=STEP[id], L=sups(o).filter(x=>x.name||x.date);
   if(id==="supconf")return L.length?`${s.next} (${L.filter(x=>x.st==="confirmed"&&x.date).length} из ${L.length})`:"Указать поставщиков и подтвердить их сроки";
@@ -2375,7 +2374,7 @@ function refreshDerived(){
     if(focus&&p.id!==focus)return "";
     const fut=!a.closed&&i>a.cur&&!focus;
     return `<div class="cg ${x.complete?"done":""} ${x.issue&&!fut&&i!==a.cur?"issue":""} ${fut?"future":""}"><h4>${i+1}. ${p.t}${i===a.cur&&!a.closed?` <span class="pill acc">сейчас</span>`:fut?` <span class="note" style="text-transform:none;letter-spacing:0">ещё не начато</span>`:""}<span class="cnt">${x.done}/${x.total}</span></h4>${p.steps.map(id=>clRow(d,id)).join("")}</div>`}).join("");
-  $("packBtn").hidden=!editing.id;
+
 }
 let dT=null; const sched=()=>{clearTimeout(dT);dT=setTimeout(refreshDerived,150)};
 function renderHist(){
@@ -2427,7 +2426,7 @@ $("cl").addEventListener("click",e=>{
   else if("fcancel" in b.dataset){fDel=null;refreshDerived();renderFiles()}
   else if(b.dataset.fdelyes)deleteFile(b.dataset.fdelyes);
 });
-$("packBtn").onclick=()=>buildPack($("packBtn"));
+
 $("form").addEventListener("input",e=>{if(e.target.closest("#cl,#upl,#fileList"))return;sched()});
 $("form").addEventListener("change",e=>{if(e.target.closest("#cl,#upl,#fileList"))return;sched()});
 $("tplBtn").onclick=()=>{
