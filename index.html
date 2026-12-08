@@ -1213,7 +1213,7 @@ const STEP={
   bl:     {n:"10.2",t:"Коносамент получен", mode:"doc", doc:"bl", next:"Получить коносамент"},
   freight:{n:"11",  t:"Счёт за отгрузку получен", mode:"doc", doc:"freight", next:"Загрузить счёт за отгрузку"},
   broker: {n:"12",  t:"Пакет документов отправлен таможенному брокеру", mode:"manual", next:"Собрать пакет и отправить таможенному брокеру"},
-  closed: {n:"13",  t:"Сделка успешно завершена", mode:"manual", hint:"У экспорта отмечается само, когда загружен счёт за отгрузку", next:"Завершить сделку — финиш близко"}
+  closed: {n:"13",  t:"Сделка успешно завершена", mode:"manual", hint:"У экспорта отмечается само, когда загружен счёт за отгрузку и получены все 세금계산서 поставщиков", next:"Завершить сделку — финиш близко"}
 };
 // documents each phase must have once the order has reached it
 const REQ={docs:["kp","cs_den","ipl"],pay:["cs_ti","cs_both"],load:["exp","photo","expd"],port:["bl","freight"]};
@@ -1365,7 +1365,9 @@ const etaDone=o=>isImp(o)?stepDone(o,"arrive"):(!!o.eta&&days(o.eta)<0)||stepDon
 // a step marked «не нужно» in this order counts as closed and its paper is not asked for
 const skipped=(o,id)=>!!(o&&o.skip&&o.skip[id]);
 const skipDoc=(o,r)=>!!(o&&o.skip)&&Object.keys(o.skip).some(id=>o.skip[id]&&STEP[id]&&STEP[id].doc===r);
-function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bank"&&hasDoc(o,"cs_den"))return true;if(id==="closed"&&!isImp(o)&&hasDoc(o,"freight")&&!(o.steps&&o.steps.closed===""))return true;if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
+function stepDone(o,id){if(skipped(o,id))return true;const s=STEP[id];if(id==="bank"&&hasDoc(o,"cs_den"))return true;if(id==="closed"&&!isImp(o)&&hasDoc(o,"freight")&&taxMissing(o).length===0&&!(o.steps&&o.steps.closed===""))return true;if(id==="bldraft"&&!hasDoc(o,"bldraft"))return hasDoc(o,"bl");if(id==="payreq"&&!hasDoc(o,"payreq"))return AUTO.suppay(o)||!!o.arch;if(s.mode==="doc")return hasDoc(o,s.doc);if(s.mode==="auto")return AUTO[id](o);return !!(o.steps&&o.steps[id])}
+// suppliers whose 세금계산서 is neither uploaded nor marked received
+const taxMissing=o=>{const L=sups(o).filter(x=>x.name);return L.filter(x=>!taxHave(o,x,L)).map(x=>x.name)};
 function stepDate(o,id){if(skipped(o,id))return "";const s=STEP[id];if(id==="closed"&&!isImp(o)&&!(o.steps&&o.steps.closed)&&hasDoc(o,"freight"))return docDate(o,"freight");if(id==="got")return o.date||String(o.createdAt||"").slice(0,10);if(id==="photo"&&linkOK(o.photoLink)&&o.photoAt)return o.photoAt;if(s.mode==="doc")return docDate(o,s.doc);return (o.steps&&o.steps[id])||""}
 function nextText(o,id){
   const s=STEP[id], L=sups(o).filter(x=>x.name||x.date);
@@ -1373,6 +1375,7 @@ function nextText(o,id){
   if(id==="vessel"&&!o.etd)return "Утвердить судно: заполнить ETD";
   if(id==="paid")return s.next+(o.payDue?` (до ${fds(o.payDue)})`:"");
   if(id==="bank")return "Загрузить контракт и спецификацию с подписью Ден Е.";
+  if(id==="closed"&&!isImp(o)&&hasDoc(o,"freight")){const m=taxMissing(o);if(m.length)return "Ждём 세금계산서: "+m.join(", ")}
   if(id==="suppay")return L.length?"Оплатить поставщикам: "+L.filter(x=>!x.paid).map(x=>x.name||"поставщик").join(", "):"Указать поставщиков";
   if(id==="exp"&&!hasDoc(o,"ipl"))return "Загрузить инвойс и упаковочный — без них не получить экспортную декларацию";
   return s.next;
