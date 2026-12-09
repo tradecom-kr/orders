@@ -1938,7 +1938,7 @@ async function flowClick(e){const b=e.target.closest("button");if(!b)return;cons
 const flowStepsAll=o=>[...new Set([...libOf(o).flatMap(p=>p.steps),...phasesOf(o).flatMap(p=>p.steps)])].filter(id=>STEP[id]);
 $("flowBtn").onclick=()=>{if(!editing)return;const o=formOrder();o.flow=editing.flow;o.skip=editing.skip;flowOpen(o,true)};
 /* ---------- «Задания на сегодня»: a shared to-do list at the very top; unfinished tasks carry over to the next day ---------- */
-let tdEdit="", tdRows={}, tdMine=load("tdmine","0")==="1", tdFold=load("tdfold","0")==="1";
+let tdArchN=30, tdArchOpen=false, tdEdit="", tdRows={}, tdMine=load("tdmine","0")==="1", tdFold=load("tdfold","0")==="1";
 const tdShort=e=>String(e||"").split("@")[0];
 function tdPeople(){return [...new Set(Object.values(users).map(u=>String(u&&u.email||"").toLowerCase()).filter(e=>e.includes("@")).concat(meEmail().includes("@")?[meEmail()]:[]))].sort()}
 function tdEditor(r){const oo=orders.filter(o=>!o.arch&&(!an(o).closed||o.id===r.oid)).sort((a,b)=>String(a.num||"").localeCompare(String(b.num||""),"ru"));
@@ -1961,6 +1961,8 @@ function renderTodo(){const box=$("todo");if(!box)return;
   box.innerHTML=`<header class="tdh"><button type="button" class="tdfold" data-tdfold aria-expanded="${!tdFold}" title="${tdFold?"Развернуть":"Свернуть"}">${tdFold?"▸":"▾"}</button><h2>Задачи и планы <span>${wd} ${mdd(t)}</span></h2><span class="tdcnt">${nOpen?`осталось ${nOpen}`:"всё сделано"}${nDone?` · сделано ${nDone}`:""}</span><span class="sp"></span><label class="tdmine" title="Задачи, назначенные вам, и ваши задачи без адресата"><input type="checkbox" data-tdmine ${tdMine?"checked":""}> только мои</label></header>
   ${tdFold?"":`
   <ul class="tdl">${sh.map(item).join("")||`<li class="tdempty">На сегодня задач нет.</li>`}</ul>
+  ${(()=>{const A=L.filter(r=>r.done&&String(r.doneAt||"").slice(0,10)<t).filter(mine).sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt)));if(!A.length)return "";
+    return `<details class="tdlater tdarch" ${tdArchOpen?"open":""}><summary data-tdarch>Архив выполненных: ${A.length}</summary><ul class="tdl">${A.slice(0,tdArchN).map(r=>{const o=r.oid&&orders.find(x=>x.id===r.oid);return `<li class="done" data-id="${esc(r.id)}"><span class="tdgrip off"></span><span class="tdc">${canWrite?`<input type="checkbox" data-tddone="${esc(r.id)}" checked title="Снять — вернуть задачу в работу" aria-label="Вернуть в работу">`:""}<span class="tdt">${esc(r.text)}</span></span><span class="tdm">${o?`<button type="button" class="tdo" data-tdord="${esc(o.id)}">${esc(o.num||"заказ")}</button>`:""}<span class="tdcar" title="Когда выполнено">${mdd(String(r.doneAt).slice(0,10))}</span>${r.doneBy?`<span class="tdby">✓ ${esc(tdShort(r.doneBy))}</span>`:""}${canWrite?`<button type="button" class="lun" data-tddel="${esc(r.id)}" title="Удалить из архива">✕</button>`:""}</span></li>`}).join("")}</ul>${A.length>tdArchN?`<button type="button" class="btn ghost sm" data-tdmore>Показать ещё ${Math.min(30,A.length-tdArchN)}</button>`:""}</details>`})()}
   ${lt.length?`<details class="tdlater"><summary>Запланировано на следующие дни: ${lt.length}</summary><ul class="tdl">${lt.map(r=>item(r).replace('<span class="tdm">',`<span class="tdm"><span class="tdcar">${mdd(r.day)}</span>`)).join("")}</ul></details>`:""}${canWrite?`<form class="tdf" id="tdForm" autocomplete="off"><input id="tdText" placeholder="Новое задание, например «Отправить инвойс М-36 покупателю»" aria-label="Новое задание" maxlength="300"><select id="tdWho" aria-label="Кому"><option value="">кому: всем</option>${ppl.map(e=>`<option value="${esc(e)}">${esc(tdShort(e))}${e===me?" (я)":""}</option>`).join("")}</select><select id="tdOrd" aria-label="Заказ"><option value="">без заказа</option>${oo.map(o=>`<option value="${esc(o.id)}">${esc(o.num||"без номера")}</option>`).join("")}</select><input type="date" id="tdDay" value="${t}" aria-label="На какой день" title="На какой день"><button class="btn primary sm" type="submit">Добавить</button></form>`:""}`}`;
 }
 $("todo").addEventListener("submit",async e=>{const ef=e.target.closest("[data-tdform]");
@@ -1982,6 +1984,8 @@ $("todo").addEventListener("change",async e=>{const t=e.target;if(t.closest("[da
   Object.assign(tdRows[id],patch);renderTodo();
   try{await db.collection("tasks").doc(id).update(patch)}catch(err){showStatus("Не сохранилось ("+(err&&err.code||"ошибка")+").",true)}});
 $("todo").addEventListener("click",async e=>{const t=e.target;
+  if(t.closest("[data-tdarch]")){tdArchOpen=!t.closest("details").open;return}
+  if(t.closest("[data-tdmore]")){tdArchN+=30;tdArchOpen=true;renderTodo();return}
   if(t.closest("[data-tdfold]")){tdFold=!tdFold;save("tdfold",tdFold?"1":"0");renderTodo();return}
   const o=t.closest("[data-tdord]");if(o){view="list";save("view",view);lSel=o.dataset.tdord;save("lsel",lSel);render();document.body.classList.add("lp-open");return}
   const te=t.closest("[data-tdedit]");if(te&&canWrite){tdEdit=te.dataset.tdedit;renderTodo();const i=$("todo").querySelector(".tdein");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}return}
@@ -2006,8 +2010,6 @@ $("todo").addEventListener("pointerup",tdDrop);$("todo").addEventListener("point
 (function waitTd(){if(!db){setTimeout(waitTd,500);return}if(typeof users==="undefined"){setTimeout(waitTd,200);return}
   db.collection("tasks").onSnapshot(s=>{tdRows={};s.docs.filter(x=>x.exists).forEach(x=>tdRows[x.id]=x.data());
     if(!tdDrag&&!tdEdit&&(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest("#tdForm")))renderTodo()},()=>{});
-  // done tasks older than 30 days are removed, so the list does not grow forever
-  setTimeout(()=>{const lim=new Date(Date.now()-30*86400000).toISOString();Object.entries(tdRows).forEach(([id,r])=>{if(r.done&&r.doneAt&&r.doneAt<lim&&canWrite)Promise.resolve(db.collection("tasks").doc(id).delete()).catch(()=>{})})},8000);
 })();
 setInterval(()=>{if(tdEdit||tdDrag)return;if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest("#tdForm"))renderTodo()},60000);
 setTimeout(renderTodo,0);
